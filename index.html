@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Carta | Estación La Curva</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --verde: #2f855a;
+      --beige: #f7f5ef;
+      --blanco: #fff;
+      --gris: #6b7280;
+      --borde: #e5e7eb;
+    }
+    *{box-sizing:border-box}
+    body {
+      margin:0;
+      font-family: "Segoe UI", system-ui;
+      background: var(--beige);
+      color: #1f2937;
+    }
+    header {
+      background: var(--verde);
+      color: white;
+      padding: 16px;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    h1 {margin:0;font-size:1.6em}
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 16px;
+    }
+    h2 {
+      color: var(--verde);
+      margin-top: 24px;
+      border-bottom: 2px solid var(--verde);
+      padding-bottom: 6px;
+    }
+    .menu {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .card {
+      background: var(--blanco);
+      border-radius: 16px;
+      border: 1px solid var(--borde);
+      overflow: hidden;
+      box-shadow: 0 2px 8px #0000000d;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      border-bottom: 1px solid var(--borde);
+    }
+    .card-content {
+      padding: 14px;
+      flex-grow: 1;
+    }
+    .title {font-weight:600; font-size:1.05em;}
+    .muted {color: var(--gris);font-size:14px;margin-top:4px;}
+    .row {
+      display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;
+    }
+    input[type="number"]{
+      width:80px;padding:8px;border:1px solid var(--borde);border-radius:10px;
+    }
+    button {
+      cursor:pointer;border:0;border-radius:12px;padding:8px 12px;
+    }
+    .btn {background:var(--verde);color:white;}
+    .btn-outline {background:#fff;border:1px solid var(--borde);}
+    .cart {
+      position:sticky;
+      bottom:0;
+      background:#fff;
+      border-top:1px solid var(--borde);
+      padding:12px;
+      box-shadow: 0 -2px 8px #0000000d;
+    }
+    .cart-inner {
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .cart-list {
+      flex:1 1 520px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+    }
+    .pill {
+      border:1px solid var(--borde);
+      border-radius:999px;
+      padding:6px 10px;
+      background:#fff;
+    }
+    .form {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+      gap:10px;
+      margin-top:8px;
+    }
+    input[type="text"],input[type="tel"] {
+      padding:9px;border:1px solid var(--borde);border-radius:10px;
+    }
+    .total {font-weight:700}
+    footer {
+      padding:24px 16px;
+      text-align:center;
+      color:var(--gris);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🍽️ Restaurante Estación La Curva</h1>
+    <p style="margin:4px 0 0;font-size:14px;">Selecciona tus platos y bebidas, elige cantidad y envía tu pedido.</p>
+  </header>
+
+  <main>
+    <h2>Platos principales</h2>
+    <section id="platos" class="menu"></section>
+
+    <h2>Bebidas frías</h2>
+    <section id="bebidas" class="menu"></section>
+  </main>
+
+  <section class="cart">
+    <div class="cart-inner">
+      <div class="cart-list" id="cartList"></div>
+      <div style="min-width:280px;flex:1">
+        <div class="form">
+          <input id="clienteNombre" type="text" placeholder="Tu nombre" />
+          <input id="clienteMesa" type="text" placeholder="Mesa / Teléfono (opcional)" />
+        </div>
+        <div class="row" style="justify-content:space-between;margin-top:10px">
+          <div class="total" id="total">Total: S/ 0.00</div>
+          <div class="row">
+            <button class="btn-outline" id="btnVaciar">Vaciar</button>
+            <button class="btn" id="btnEnviar">Enviar pedido</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>© 2025 Estación La Curva — La Viña - Cajamarca </footer>
+
+  <script>
+    // === CONFIGURA AQUÍ LOS PLATOS Y BEBIDAS ===
+    const PLATOS = [
+       { id:'frito', nombre:'Pollo Frito', precio:15.00, desc:'Clásico con papas y arroz.', img:'img/frito.jpg' },
+       { id:'gallina', nombre:'Gallina Guisada', precio:15.00, desc:'Clásico con menestra y arroz.', img:'img/gallina.jpg' },
+       { id:'cecina', nombre:'Cecina', precio:15.00, desc:'Clásico con papas o menestra y arroz.', img:'img/cecina.jpg' },
+       { id:'chaufa', nombre:'Chaufa', precio:15.90, desc:'Clásico.', img:'img/chaufa.jpg' },
+      { id:'lomo', nombre:'Lomo Saltado', precio:15.00, desc:'Clásico con papas y arroz.', img:'img/lomo.jpg' },
+      { id:'trucha', nombre:'Trucha Frita', precio:15.00, desc:'Con ensalada y papas.', img:'img/trucha.jpg' },
+      { id:'pollo', nombre:'Pollo Broaster (1/4)', precio:15.00, desc:'Con papas y ensalada.', img:'img/pollo.jpg' },
+      { id:'caldo', nombre:'Caldo de Gallina', precio:15.00, desc:'Tazón generoso.', img:'img/caldo.jpg' }
+    ];
+
+    const BEBIDAS = [
+      { id:'chicha', nombre:'Chicha Morada', precio:0.00, desc:'Refrescante y natural.', img:'img/chicha.jpg' },
+      { id:'limonada', nombre:'Limonada Natural', precio:0.00, desc:'Fresca con limón y hielo.', img:'img/limonada.jpg' },
+      { id:'cola', nombre:'Gaseosa Coca Cola', precio:3.00, desc:'Bebida fría en botella.', img:'img/cola.jpg' },
+      { id:'kola', nombre:'Gaseosa Inka Kola', precio:3.00, desc:'Refrescante y natural.', img:'img/Kola.jpg' }
+    ];
+    // ===========================================
+
+    const cart = new Map();
+
+    function formateaSoles(n){ return 'S/ ' + n.toFixed(2); }
+
+    function renderMenu(idContenedor, lista){
+      const cont = document.getElementById(idContenedor);
+      cont.innerHTML = '';
+      lista.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.nombre}">
+          <div class="card-content">
+            <div class="title">${p.nombre}</div>
+            <div class="muted">${p.desc}</div>
+            <div class="muted">Precio: <strong>${formateaSoles(p.precio)}</strong></div>
+            <div class="row">
+              <label for="q_${p.id}" class="muted">Cant:</label>
+              <input id="q_${p.id}" type="number" min="0" step="1" value="1" />
+              <button class="btn" data-add="${p.id}">Añadir</button>
+            </div>
+          </div>
+        `;
+        cont.appendChild(card);
+      });
+
+      cont.addEventListener('click', (e)=>{
+        const id = e.target.getAttribute('data-add');
+        if(!id) return;
+        const p = [...PLATOS, ...BEBIDAS].find(x=>x.id===id);
+        const qEl = document.getElementById('q_'+id);
+        const q = Math.max(0, parseInt(qEl.value||'0',10));
+        if(q>0){
+          const prev = cart.get(id) || { ...p, cantidad: 0 };
+          prev.cantidad += q;
+          cart.set(id, prev);
+          renderCart();
+          qEl.value = 1;
+        }
+      });
+    }
+
+    function renderCart(){
+      const list = document.getElementById('cartList');
+      list.innerHTML = '';
+      let total = 0;
+      for(const item of cart.values()){
+        const sub = item.cantidad * item.precio;
+        total += sub;
+        const pill = document.createElement('div');
+        pill.className = 'pill';
+        pill.innerHTML = `
+          <strong>${item.nombre}</strong> × ${item.cantidad} — ${formateaSoles(sub)}
+          <button class="btn-outline" data-less="${item.id}" style="margin-left:6px">-1</button>
+          <button class="btn-outline" data-del="${item.id}">Quitar</button>
+        `;
+        list.appendChild(pill);
+      }
+      document.getElementById('total').textContent = `Total: ${formateaSoles(total)}`;
+
+      list.onclick = (e)=>{
+        const less = e.target.getAttribute('data-less');
+        const del = e.target.getAttribute('data-del');
+        if(less){
+          const it = cart.get(less);
+          if(!it) return;
+          it.cantidad = Math.max(0, it.cantidad-1);
+          if(it.cantidad===0) cart.delete(less); else cart.set(less,it);
+          renderCart();
+        }
+        if(del){
+          cart.delete(del);
+          renderCart();
+        }
+      }
+    }
+
+    function guardarPedido(pedido){
+      const KEY = 'pedidos_restaurante';
+      const lista = JSON.parse(localStorage.getItem(KEY) || '[]');
+      lista.push(pedido);
+      localStorage.setItem(KEY, JSON.stringify(lista));
+    }
+
+    document.getElementById('btnVaciar').onclick = ()=>{ cart.clear(); renderCart(); };
+
+    document.getElementById('btnEnviar').onclick = ()=>{
+      const nombre = (document.getElementById('clienteNombre').value||'').trim();
+      const mesaTel = (document.getElementById('clienteMesa').value||'').trim();
+      if(!nombre){ alert('Por favor, ingresa tu nombre.'); return; }
+      if(cart.size===0){ alert('Tu carrito está vacío.'); return; }
+      const items = [...cart.values()].map(it=>({
+        id: it.id, nombre: it.nombre, cantidad: it.cantidad, precio: it.precio,
+        subtotal: parseFloat((it.cantidad*it.precio).toFixed(2))
+      }));
+      const total = items.reduce((a,b)=>a+b.subtotal,0);
+      const pedido = {
+        id: 'P'+Date.now(),
+        cliente: { nombre, mesa: mesaTel },
+        items,
+        total: parseFloat(total.toFixed(2)),
+        estado: 'pendiente',
+        fecha: new Date().toLocaleString()
+      };
+      guardarPedido(pedido);
+      alert('✅ Pedido enviado. ¡Gracias!');
+      cart.clear();
+      renderCart();
+    };
+
+    renderMenu('platos', PLATOS);
+    renderMenu('bebidas', BEBIDAS);
+    renderCart();
+  </script>
+</body>
+</html>

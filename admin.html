@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel de Pedidos | Estación La Curva</title>
+  <style>
+    :root {
+      --verde: #2f855a;
+      --beige: #f6f3ea;
+      --blanco: #ffffff;
+      --gris: #6b7280;
+      --rojo: #c53030;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
+    body { margin: 0; background: var(--beige); color: #333; }
+
+    header {
+      background: var(--verde);
+      color: white;
+      padding: 15px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.4em; margin: 0; }
+    .buscador { display: flex; gap: 10px; margin-top: 8px; }
+    .buscador input {
+      padding: 8px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      min-width: 200px;
+    }
+
+    main { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+
+    .reporte {
+      background: var(--blanco);
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      text-align: center;
+      gap: 12px;
+    }
+    .reporte div {
+      flex: 1;
+      min-width: 140px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #f0fdf4;
+      color: var(--verde);
+      font-weight: 600;
+    }
+
+    .pedido {
+      background: var(--blanco);
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-bottom: 18px;
+      padding: 18px;
+      transition: all 0.2s ease;
+    }
+    .pedido:hover { transform: scale(1.01); }
+    .pedido h2 { margin: 0 0 6px; font-size: 1.1em; color: var(--verde); }
+    .pedido .info { font-size: 0.9em; color: var(--gris); }
+
+    .pedido .acciones {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9em;
+    }
+    .btn-ver { background: #e6fffa; color: var(--verde); }
+    .btn-entregar { background: var(--verde); color: white; }
+    .btn-borrar { background: var(--rojo); color: white; }
+
+    footer { text-align: center; color: #777; padding: 15px; font-size: 0.85em; }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.4);
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    .modal-content {
+      background: var(--blanco);
+      border-radius: 12px;
+      padding: 20px;
+      width: 90%;
+      max-width: 500px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      animation: aparecer 0.3s ease;
+    }
+    @keyframes aparecer {
+      from {opacity: 0; transform: scale(0.9);}
+      to {opacity: 1; transform: scale(1);}
+    }
+    .modal-content h3 { margin-top: 0; color: var(--verde); }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #eee;
+      padding: 6px 0;
+    }
+    .cerrar-modal {
+      background: #ccc;
+      color: #222;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .tab {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+      gap: 10px;
+    }
+    .tab button {
+      background: #ddd;
+      color: #333;
+    }
+    .tab button.active {
+      background: var(--verde);
+      color: white;
+    }
+
+    @media(max-width: 600px){
+      header { flex-direction: column; align-items: flex-start; }
+      .buscador { width: 100%; justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📋 Panel de Pedidos</h1>
+    <div class="buscador">
+      <input type="text" id="buscar" placeholder="Buscar por nombre o mesa...">
+      <button onclick="filtrarPedidos()" class="btn-ver">🔍 Buscar</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="reporte">
+      <div id="totalPedidos">📦 Pendientes: 0</div>
+      <div id="totalEntregados">✅ Entregados: 0</div>
+      <div id="totalVentas">💰 Ventas: S/ 0.00</div>
+    </section>
+
+    <div class="tab">
+      <button id="tabPendientes" class="active" onclick="mostrarPendientes()">🕓 Pendientes</button>
+      <button id="tabEntregados" onclick="mostrarEntregados()">📦 Entregados</button>
+    </div>
+
+    <div id="contenedorPedidos"></div>
+  </main>
+
+  <footer>© 2025 Estación La Curva | Panel administrativo 💚</footer>
+
+  <!-- Modal -->
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <h3>Detalles del pedido</h3>
+      <div id="detalleItems"></div>
+      <p id="detalleTotal" style="font-weight:bold;margin-top:10px;"></p>
+      <button class="cerrar-modal" onclick="cerrarModal()">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    let pedidosPendientes = [];
+    let pedidosEntregados = [];
+
+    function cargarPedidos() {
+      pedidosPendientes = JSON.parse(localStorage.getItem("pedidos_restaurante") || "[]");
+      pedidosEntregados = JSON.parse(localStorage.getItem("pedidos_entregados") || "[]");
+      mostrarPedidos(pedidosPendientes);
+      actualizarReporte();
+    }
+
+    function mostrarPedidos(lista) {
+      const cont = document.getElementById("contenedorPedidos");
+      cont.innerHTML = "";
+
+      if (lista.length === 0) {
+        cont.innerHTML = "<p style='text-align:center;color:#666;'>No hay pedidos registrados.</p>";
+        return;
+      }
+
+      lista.slice().reverse().forEach(p => {
+        const div = document.createElement("div");
+        div.className = "pedido";
+        div.innerHTML = `
+          <h2>👤 ${p.cliente.nombre}</h2>
+          <div class="info">
+            <p>📍 Mesa / Tel: ${p.cliente.mesa || "Sin especificar"}</p>
+            <p>🕒 ${p.fecha}</p>
+            <p><b>Total:</b> S/ ${p.total}</p>
+          </div>
+          <div class="acciones">
+            <button class="btn-ver" onclick="verDetalle('${p.id}', '${p.estado || "pendiente"}')">👁️ Ver detalles</button>
+            ${p.estado !== "entregado" ? `<button class="btn-entregar" onclick="entregar('${p.id}')">✅ Entregar</button>` : ""}
+            <button class="btn-borrar" onclick="borrar('${p.id}', '${p.estado || "pendiente"}')">🗑️ Eliminar</button>
+          </div>
+        `;
+        cont.appendChild(div);
+      });
+    }
+
+    function verDetalle(id, estado) {
+      const lista = estado === "entregado" ? pedidosEntregados : pedidosPendientes;
+      const pedido = lista.find(p => p.id === id);
+      if (!pedido) return;
+      const detalle = document.getElementById("detalleItems");
+      detalle.innerHTML = pedido.items.map(i => `
+        <div class="item">
+          <span>${i.nombre} × ${i.cantidad}</span>
+          <span>S/ ${(i.precio * i.cantidad).toFixed(2)}</span>
+        </div>
+      `).join("");
+      document.getElementById("detalleTotal").textContent = "Total: S/ " + pedido.total;
+      document.getElementById("modal").style.display = "flex";
+    }
+
+    function cerrarModal() {
+      document.getElementById("modal").style.display = "none";
+    }
+
+    function entregar(id) {
+      const pedido = pedidosPendientes.find(p => p.id === id);
+      if (!pedido) return;
+      pedido.estado = "entregado";
+      pedidosEntregados.push(pedido);
+      pedidosPendientes = pedidosPendientes.filter(p => p.id !== id);
+
+      localStorage.setItem("pedidos_restaurante", JSON.stringify(pedidosPendientes));
+      localStorage.setItem("pedidos_entregados", JSON.stringify(pedidosEntregados));
+
+      alert("✅ Pedido marcado como entregado.");
+      mostrarPedidos(pedidosPendientes);
+      actualizarReporte();
+    }
+
+    function borrar(id, estado) {
+      if (!confirm("¿Eliminar este pedido?")) return;
+      if (estado === "entregado") {
+        pedidosEntregados = pedidosEntregados.filter(p => p.id !== id);
+        localStorage.setItem("pedidos_entregados", JSON.stringify(pedidosEntregados));
+        mostrarPedidos(pedidosEntregados);
+      } else {
+        pedidosPendientes = pedidosPendientes.filter(p => p.id !== id);
+        localStorage.setItem("pedidos_restaurante", JSON.stringify(pedidosPendientes));
+        mostrarPedidos(pedidosPendientes);
+      }
+      actualizarReporte();
+    }
+
+    function mostrarPendientes() {
+      document.getElementById("tabPendientes").classList.add("active");
+      document.getElementById("tabEntregados").classList.remove("active");
+      mostrarPedidos(pedidosPendientes);
+    }
+
+    function mostrarEntregados() {
+      document.getElementById("tabPendientes").classList.remove("active");
+      document.getElementById("tabEntregados").classList.add("active");
+      mostrarPedidos(pedidosEntregados);
+    }
+
+    function filtrarPedidos() {
+      const texto = document.getElementById("buscar").value.toLowerCase();
+      const listaActiva = document.getElementById("tabEntregados").classList.contains("active") ? pedidosEntregados : pedidosPendientes;
+      const filtrados = listaActiva.filter(p =>
+        p.cliente.nombre.toLowerCase().includes(texto) ||
+        (p.cliente.mesa && p.cliente.mesa.toLowerCase().includes(texto))
+      );
+      mostrarPedidos(filtrados);
+    }
+
+    function actualizarReporte() {
+      const totalPendientes = pedidosPendientes.length;
+      const totalEntregados = pedidosEntregados.length;
+      const ventasTotales = pedidosEntregados.reduce((a,b)=>a + parseFloat(b.total), 0);
+
+      document.getElementById("totalPedidos").textContent = `📦 Pendientes: ${totalPendientes}`;
+      document.getElementById("totalEntregados").textContent = `✅ Entregados: ${totalEntregados}`;
+      document.getElementById("totalVentas").textContent = `💰 Ventas: S/ ${ventasTotales.toFixed(2)}`;
+    }
+
+    cargarPedidos();
+  </script>
+</body>
+</html>
